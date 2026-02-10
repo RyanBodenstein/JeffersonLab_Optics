@@ -1,0 +1,86 @@
+2026-01-26  Dennis Turner  <dturner@opsnx91>
+
+	* quad_currents.pl: Created quad_currents.pl to check for quads
+	out of current range.
+
+	* build_match_cmds.pl: Added centroid output to &run_setup.
+
+	* fix_energies.pl: Fixed problem with different column ordering
+	for lem2sdds files.  Use SDDS as intended!
+
+2025-12-09  Dennis Turner  <dturner@opsnx93>
+
+	* apply_lem.pl: Fixed lattice name in the matched .ele file
+
+2025-11-07  Dennis Turner  <dturner@opsnx93>
+
+	* build_match_cmds.pl: For BSY segments, add &load_parameters to
+	load the arc matching quad settings.
+
+2025-11-06  Dennis Turner  <dturner@opsnx93>
+
+	* build_match_cmds.pl: Changed the match_element for the spreaders
+	to be the end of the last matching quad rather than the E01
+	harp. The E01 harp is downstream of the separators in the even
+	spreaders, which makes the nT matching more difficult.
+
+2025-11-03  Dennis Turner  <dturner@opsnx91>
+
+	* build_match_cmds.pl: Added BE/BT match into Hall D.  Commented
+	out setting tuning knobs to zero right away, but leave them in the
+	ele files as an option.
+
+2025-09-17  Dennis Turner  <dturner@opsnx93>
+
+	* build_match_cmds.pl: Set tuning limits on quads based on BDL
+	limits from the CED FieldMaps.
+
+	* README: Updated to reflect recent changes.
+
+2025-09-14  Dennis Turner  <dturner@opsnx93>
+
+	* build_match_cmds.pl: Always set optimization knobs to zero at
+	the start.  It seems to work that way more often than not.
+	Changed tolerances for BSYn match to 1.0 for beta, 0.1 for alpha.
+
+2025-05-17  Dennis Turner  <dturner@opsnx93>
+
+	* lem_and_rematch.pl (fix): Moved fix_energies.pl into
+	lem_and_rematch.pl.
+
+2025-05-12  Dennis Turner  <dturner@opsnx93>
+
+	* ARC1MATCH.ele: Changed sene tolerances to 10%. Changed matchpoint
+	to IHA1E01.  Same for other arcs.
+
+	* lem_and_rematch.pl: Changed sene tolerances to 1% for the
+	INJ->NL match
+
+	* fix_energies.pl: Created fix_energies.pl to correct the linac
+	energies in the lem2sdds files.
+
+2025-03-23  Dennis Turner  <dturner@opsnx92>
+
+	* push_to_ced.pl: Set start_element for each pass to the nE02
+	viewer so the T lines actually get pushed to CED.  I failed with
+	that before.
+
+2025-02-17  Dennis Turner  <dturner@opsnx92>
+
+	* push_to_ced.pl: Added provisions for Hall A straight vs Compton.
+	Hall C to follow.  Added provisions for Injector spectrometer
+	lines.
+
+2025-01-21  Dennis Turner  <dturner@opsnx92>
+
+	* lem_and_rematch.pl: Added LOCK_PHASE=1 for NL and SL RF
+	cavities.
+
+	* INJMATCH.ele (log_file): Tightened tolerances on the match.
+
+2025-01-09  Dennis Turner  <dturner@opsnx92>
+
+	* README: Updated
+
+	* lem_and_rematch.pl: First entry.
+

@@ -1,0 +1,282 @@
+#!/usr/bin/env python
+import argparse
+import subprocess
+import io
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.patches as patches
+import matplotlib.animation as animation
+import sys
+import os
+from itertools import cycle
+
+# --- PLOTTING STYLE ---
+plt.rcParams.update({
+    'font.size': 14,
+    'lines.linewidth': 2,
+    'axes.grid': True,
+    'grid.alpha': 0.5,
+    'grid.linestyle': '--',
+    'savefig.dpi': 300, 
+    'savefig.bbox': 'tight'
+})
+
+# --- COLOR PALETTES ---
+PALETTES = {
+    'std': {
+        'q_foc': '#d62728',    # Red
+        'q_def': '#ff9896',    # Pink/Light Red
+        'q_unk': '#d62728',    # Red (Fallback)
+        'bend':  '#1f77b4',    # Blue
+        'sext':  '#ff7f0e',    # Orange
+        'octu':  '#2ca02c',    # Green
+        'lines': ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b']
+    },
+    'cb': { 
+        'q_foc': '#0072B2',    # Blue
+        'q_def': '#56B4E9',    # Sky Blue
+        'q_unk': '#0072B2',    # Blue
+        'bend':  '#E69F00',    # Orange
+        'sext':  '#F0E442',    # Yellow
+        'octu':  '#009E73',    # Bluish Green
+        'lines': ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9']
+    },
+    'grey': { 
+        'q_foc': '#000000',    # Black
+        'q_def': '#808080',    # Medium Gray
+        'q_unk': '#404040',    # Dark Gray
+        'bend':  '#A0A0A0',    # Light Gray
+        'sext':  '#606060',    # Dim Gray
+        'octu':  '#C0C0C0',    # Silver
+        'lines': ['#000000', '#606060', '#A0A0A0', '#303030'] 
+    }
+}
+
+# --- ELEGANT UNIT DICTIONARY ---
+UNIT_MAP = {
+    's': r'$s$ (m)',
+    'x': r'$x$ (m)', 'y': r'$y$ (m)', 'Z': r'$Z$ (m)',
+    'xp': r"$x'$ (rad)", 'yp': r"$y'$ (rad)",
+    'betax': r'$\beta_x$ (m)', 'betay': r'$\beta_y$ (m)',
+    'alphax': r'$\alpha_x$', 'alphay': r'$\alpha_y$',
+    'etax': r'$\eta_x$ (m)', 'etay': r'$\eta_y$ (m)',
+    'etaxp': r"$\eta'_x$", 'etayp': r"$\eta'_y$",
+    'nux': r'$\nu_x$', 'nuy': r'$\nu_y$',
+    'Sx': r'$\sigma_x$ (m)', 'Sy': r'$\sigma_y$ (m)',
+    'Sxp': r"$\sigma_{x'}$ (rad)", 'Syp': r"$\sigma_{y'}$ (rad)",
+    'Cx': r'$C_x$ (m)', 'Cy': r'$C_y$ (m)',
+    'Cxp': r"$C_{x'}$ (rad)", 'Cyp': r"$C_{y'}$ (rad)",
+    'p': r'$p$ ($m_e c$)',
+    'delta': r'$\delta$ ($\Delta p/p$)',
+}
+
+def get_label(col_name):
+    return UNIT_MAP.get(col_name, col_name)
+
+def clean_strings(df, col_name):
+    if col_name in df.columns and df[col_name].dtype == 'object':
+        df[col_name] = df[col_name].astype(str).str.replace('"', '').str.strip()
+    return df
+
+def get_data_robust(filename, required_cols, debug=False):
+    col_str = ",".join(required_cols)
+    if debug: print(f"[DEBUG] Fetching cols: {col_str}")
+    try:
+        cmd = ["sdds2stream", "-pipe=out", f"-columns={col_str}", filename]
+        raw = subprocess.check_output(cmd, text=True, stderr=subprocess.PIPE)
+        df = pd.read_csv(io.StringIO(raw), sep=r"\s+", names=required_cols)
+        if "ElementName" in required_cols:
+            df = clean_strings(df, "ElementName")
+        return df
+    except subprocess.CalledProcessError:
+        return None
+
+def get_magnet_strengths(base_filename, debug=False):
+    base = os.path.splitext(base_filename)[0]
+    mag_file = base + ".mag"
+    if not os.path.exists(mag_file): return {}
+
+    target_col = None
+    df = get_data_robust(mag_file, ["ElementName", "K1"], False)
+    if df is not None: target_col = "K1"
+    else:
+        df = get_data_robust(mag_file, ["ElementName", "Profile"], False)
+        if df is not None: target_col = "Profile"
+    
+    if target_col is None: return {}
+
+    df = clean_strings(df, "ElementName")
+    df['abs_val'] = df[target_col].abs()
+    df = df.sort_values(by=['ElementName', 'abs_val'], ascending=[True, False])
+    df_unique = df.drop_duplicates(subset='ElementName', keep='first')
+    return dict(zip(df_unique.ElementName, df_unique[target_col]))
+
+def draw_lattice(ax, df, mag_dict, colors, debug=False):
+    df['length'] = df['s'].diff().fillna(df['s'].iloc[0])
+    
+    for idx, row in df.iterrows():
+        elem_type = str(row['ElementType']).upper()
+        elem_name = str(row.get('ElementName', ''))
+        s_end = row['s']
+        length = row['length']
+        s_start = s_end - length
+        
+        if "QUAD" in elem_type:
+            val = row.get('K1')
+            if pd.isna(val) or val is None: val = mag_dict.get(elem_name, 0)
+            
+            if val > 0: rect = patches.Rectangle((s_start, 0), length, 0.5, facecolor=colors['q_foc'], alpha=0.7, edgecolor='none')
+            elif val < 0: rect = patches.Rectangle((s_start, -0.5), length, 0.5, facecolor=colors['q_def'], alpha=0.7, edgecolor='none')
+            else: rect = patches.Rectangle((s_start, -0.25), length, 0.5, facecolor=colors['q_unk'], alpha=0.6, edgecolor='none')
+            ax.add_patch(rect)
+        elif "BEND" in elem_type or "DIPOLE" in elem_type:
+            rect = patches.Rectangle((s_start, -0.25), length, 0.5, facecolor=colors['bend'], alpha=0.6, edgecolor='none')
+            ax.add_patch(rect)
+        elif "SEXT" in elem_type:
+            rect = patches.Rectangle((s_start, -0.15), length, 0.3, facecolor=colors['sext'], alpha=0.8, edgecolor='none')
+            ax.add_patch(rect)
+        elif "OCT" in elem_type:
+            rect = patches.Rectangle((s_start, -0.125), length, 0.25, facecolor=colors['octu'], alpha=0.8, edgecolor='none')
+            ax.add_patch(rect)
+
+    ax.set_ylim(-1, 1)
+    ax.set_yticks([])
+    ax.set_ylabel("Layout", rotation=0, labelpad=15, va='center', fontsize=12)
+    ax.spines['top'].set_visible(False)
+    ax.spines['right'].set_visible(False)
+    ax.spines['left'].set_visible(False)
+    ax.tick_params(axis='x', labelbottom=False)
+
+def main():
+    parser = argparse.ArgumentParser(description="Plot SDDS data with Lattice Layout.")
+    
+    # Data Arguments
+    parser.add_argument("filename", help="SDDS file")
+    parser.add_argument("-x", "--xaxis", default="s", help="X-axis column")
+    parser.add_argument("-y", "--yaxis", nargs='+', required=True, help="Left Y-axis columns")
+    parser.add_argument("-y2", "--y2axis", nargs='+', help="Right Y-axis columns")
+    
+    # Custom Labels
+    parser.add_argument("-xl", "--xlabel", help="Custom X-axis Label")
+    parser.add_argument("-yl", "--ylabel", help="Custom Left Y-axis Label")
+    parser.add_argument("-yl2", "--y2label", help="Custom Right Y-axis Label")
+    parser.add_argument("--legend-labels", nargs='+', help="Custom names for legend entries")
+    
+    # Visual Options
+    parser.add_argument("--layout", action="store_true", help="Draw magnet schematic")
+    parser.add_argument("--pos", choices=['top', 'bottom'], default='top', help="Layout position")
+    parser.add_argument("--style", choices=['std', 'cb', 'grey'], default='std', help="Color Palette")
+    parser.add_argument("-c", "--colors", nargs='+', help="Custom line colors (e.g. 'black red blue')")
+    parser.add_argument("--no-grid", action="store_true", help="Disable gridlines")
+    parser.add_argument("-l", "--legend", default="best", help="Legend loc")
+    parser.add_argument("-t", "--title", help="Plot Title")
+    parser.add_argument("-o", "--output", help="Save to file")
+    parser.add_argument("--debug", action="store_true", help="Show debug info")
+    
+    args = parser.parse_args()
+
+    # Apply Grid Setting
+    if args.no_grid:
+        plt.rcParams['axes.grid'] = False
+
+    # 1. Fetch Data
+    fetch_cols = [args.xaxis] + args.yaxis
+    if args.y2axis: fetch_cols += args.y2axis
+    if args.layout: 
+        fetch_cols += ["ElementType", "ElementName", "K1"]
+
+    df = get_data_robust(args.filename, fetch_cols, args.debug)
+    if df is None and args.layout:
+        fetch_cols.remove("K1")
+        df = get_data_robust(args.filename, fetch_cols, args.debug)
+
+    if df is None:
+        print(f"Error: Could not read file {args.filename}.")
+        sys.exit(1)
+
+    mag_dict = {}
+    if args.layout:
+        mag_dict = get_magnet_strengths(args.filename, args.debug)
+
+    # 2. Setup Colors & Figure
+    palette = PALETTES[args.style]
+    
+    if args.colors:
+        line_color_cycle = cycle(args.colors)
+    else:
+        line_color_cycle = cycle(palette['lines'])
+
+    if args.layout:
+        if args.pos == 'top':
+            fig, (ax_layout, ax1) = plt.subplots(nrows=2, sharex=True, figsize=(10, 8), 
+                                                 gridspec_kw={'height_ratios': [1, 8]})
+            try: draw_lattice(ax_layout, df, mag_dict, palette, args.debug)
+            except Exception as e: print(f"Warning: Layout error ({e})")
+        else:
+            fig, (ax1, ax_layout) = plt.subplots(nrows=2, sharex=True, figsize=(10, 8), 
+                                                 gridspec_kw={'height_ratios': [8, 1]})
+            try: draw_lattice(ax_layout, df, mag_dict, palette, args.debug)
+            except Exception as e: print(f"Warning: Layout error ({e})")
+        plt.subplots_adjust(hspace=0.05)
+    else:
+        fig, ax1 = plt.subplots(figsize=(10, 6))
+
+    # 3. Plot Data
+    lines = []
+    
+    # Left Axis
+    for col in args.yaxis:
+        l, = ax1.plot(df[args.xaxis], df[col], '-', linewidth=2, label=get_label(col), color=next(line_color_cycle))
+        lines.append(l)
+    
+    # Right Axis
+    if args.y2axis:
+        ax2 = ax1.twinx()
+        for col in args.y2axis:
+            l, = ax2.plot(df[args.xaxis], df[col], '--', linewidth=2, label=get_label(col), color=next(line_color_cycle))
+            lines.append(l)
+
+    # 4. Labels
+    def make_axis_label(cols):
+        return " / ".join([get_label(c) for c in cols])
+
+    x_lbl = args.xlabel if args.xlabel else get_label(args.xaxis)
+    y_lbl = args.ylabel if args.ylabel else make_axis_label(args.yaxis)
+    y2_lbl = args.y2label if args.y2label and args.y2axis else (make_axis_label(args.y2axis) if args.y2axis else "")
+
+    ax1.set_ylabel(y_lbl)
+    if args.y2axis:
+        ax2.set_ylabel(y2_lbl)
+    
+    if args.layout and args.pos == 'bottom':
+        ax1.set_xlabel("") 
+        ax_layout.set_xlabel(x_lbl)
+    else:
+        ax1.set_xlabel(x_lbl)
+
+    top_ax = ax_layout if (args.layout and args.pos == 'top') else ax1
+    if args.title: 
+        top_ax.set_title(args.title, weight='bold', pad=12)
+
+    if args.legend_labels:
+        if len(args.legend_labels) == len(lines):
+            for i, label in enumerate(args.legend_labels):
+                lines[i].set_label(label)
+
+    # 5. Legend
+    if args.legend.lower() != "none":
+        labels = [l.get_label() for l in lines]
+        if args.legend == "outside":
+            plt.subplots_adjust(right=0.75)
+            ax1.legend(lines, labels, loc='upper left', bbox_to_anchor=(1.05, 1.0))
+        else:
+            ax1.legend(lines, labels, loc=args.legend, framealpha=0.9)
+
+    if args.output:
+        plt.savefig(args.output, bbox_inches='tight')
+        print(f"Saved to {args.output}")
+    else:
+        plt.show()
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,70 @@
+&run_setup
+	p_central_mev=0.4943678428053346,
+	always_change_p0=1,
+	centroid=%s.cen,
+	parameters=%s.parms,
+	use_beamline=PREINJ,
+	rootname=PREINJ,
+	final=%s.fin,
+	lattice=PREINJ.lte,
+	sigma=%s.sig,
+&end
+
+
+! &insert_elements name=IFY0IA1, element_def="A1_AP: ECOL, X_MAX=2e-3, Y_MAX=2e-3" &end
+! &insert_elements name=IFY0IA2, element_def="A2_AP: ECOL, X_MAX=3e-3, Y_MAX=3e-3" &end
+! &insert_elements name=IFY0IA3, element_def="A3_AP: ECOL, X_MAX=3e-3, Y_MAX=3e-3" &end
+! &insert_elements name=IFY0IA4, element_def="A4_AP: ECOL, X_MAX=3.25e-3, Y_MAX=3.25e-3" &end
+
+
+! From /a/itfdata/aipinj/upgrade_injector_model/gun_to_chopper1/distributions/spherical_R30-4_200kV_20240917/freq_250MHz/BeamChars_0.19m.txt
+&twiss_output
+	beta_x=7.0493459771122e-01,
+	alpha_x=-5.9610981237373e-01,
+	eta_x=0,
+	etap_x=0,
+	beta_y=5.4181998153526e-01,
+	alpha_y=-1.2758247893728e-01,
+	eta_y=0,
+	etap_y=0,
+	radiation_integrals=0,
+	matched=0,
+	filename=%s.twi
+&end
+
+&run_control
+	n_steps=1,
+&end
+
+&matrix_output
+	output_at_each_step=1,
+	full_matrix_only=0,
+	SDDS_output=%s.matr,
+	SDDS_output_order=1,
+&end
+
+&floor_coordinates
+	X0=80.99549775467135,
+	Y0=100,
+	Z0=-262.7533397321492,
+	theta0=-0.261799387799149,
+	phi0=0,
+	psi0=0,
+	magnet_centers=1,
+	filename=%s.flr
+&end
+
+! From /a/itfdata/aipinj/upgrade_injector_model/gun_to_chopper1/distributions/spherical_R30-4_200kV_20240917/freq_250MHz/BeamChars_0.19m.txt
+&bunched_beam
+	emit_x=1.451403698026604e-7,
+	emit_y=1.486356276241967e-7,
+	sigma_dp=1.171866665699181e-4,
+	sigma_s=0.004013705656646269,
+	enforce_rms_values[0]=1,1,1,
+	distribution_type[0]=3*"gaussian",
+	use_twiss_command_values=1,
+	n_particles_per_bunch=1024,
+	distribution_cutoff[0]=3*3,
+&end
+
+&track &end

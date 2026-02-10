@@ -1,0 +1,756 @@
+#
+# generate the control system BL for all dipoles in the machine.
+# compute the current in the power supplies for the main arc dipoles
+# compute the shunting for all the other dipoles attached to these power supplies.
+#
+#ESCALE is the ratio E/12.1 (deck was made at 12.1GeV/c in HallD)
+#SYNC=1 means compensate for synch. rad energy loss.
+#elegant -macro=$SYNC=1 -macro=$ESCALE=1
+
+# first we gather up incoming angle, bending angle and momentum for each magnet.
+sddsprocess  ihd.parms ilbE1.sdds -match=column,ElementType=CSBEND -match=column,ElementParameter='E1' \
+  -define=column,E1,"ParameterValue"
+sddsprocess  ihd.parms ilbANGLE.sdds -match=column,ElementType=CSBEND -match=column,ElementParameter='ANGLE'\
+  -define=column,ANGLE,"ParameterValue" -filter=col,ANGLE,0.0,0.0,\!
+#
+# then we compute the B.L (in G.CM) and correct it for the curvature.
+#
+echo "Correcting curvature"
+sddsxref ilbE1.sdds ilbANGLE.sdds ihd.cen -pipe=out -match=ElementName|\
+   sddsprocess -pipe=in ilbBDL.sdds -delete=column,"*" \
+  -retain=column,"ElementName" -retain=column,"ANGLE" -retain=column,"E1" -retain=column,"pCentral"\
+  -define=column,BL,"pCentral 511009 * ANGLE * 1e6 * 2.99792458e8 / ANGLE 2 / sin  * E1 ANGLE 2 / - cos *   2 * ANGLE /"
+#rm ilbE1.sdds ilbANGLE.sdds
+#
+# compute the current (in Amps) for the ARC dipole power supplies.
+# fifth order polynomial fitted from magnet stand measurements.
+echo "ARC1"
+#===============================================================================================
+#  ARC1 I=F(BDL)  G.CM and Amps.
+#    x^5          x^4               x^3            x^2            x^1             x^0
+#   2.5944E-28	-7.39173E-22	8.28027E-16	-4.51614E-10	0.000611274	-12.98319093
+#================================================================================================
+sddsprocess ilbBDL.sdds 1Acurrent.sdds -match=column,ElementName="MJD1A13"\
+ -define=column,BUSID,"1"\
+ -define=column,IBUS,"-12.98319093 0.000611274 BL * + -4.51614E-10 BL * BL * + 8.28027E-16 BL * BL * BL * + -7.39173E-22 BL * BL * BL * BL * + 2.5944E-28 BL * BL * BL * BL * BL * +"
+echo "ARC2"
+#===============================================================================================
+#  ARC2 I=F(BDL)  G.CM and Amps.
+#    x^5          x^4               x^3            x^2            x^1             x^0
+# -1.38006E-30	7.60471E-24	-1.55422E-17	1.53954E-11	0.000243086	0.515339253
+#================================================================================================
+sddsprocess ilbBDL.sdds 2Acurrent.sdds -match=column,ElementName=MJI2A01\
+ -define=column,BUSID,"2"\
+ -define=column,IBUS,"0.515339253  0.000243086 BL * + 1.53954E-11 BL * BL * + -1.55422E-17 BL * BL * BL * + 7.60471E-24 BL * BL * BL * BL * + -1.38006E-30 BL * BL * BL * BL * BL * +"
+echo "ARC3"
+#===============================================================================================
+#  ARC3 I=F(BDL)  G.CM and Amps.
+#    x^5          x^4               x^3            x^2            x^1             x^0
+# 4.92304E-29	-1.43824E-22	1.57112E-16	-7.13513E-11	0.000499092	-0.000215628
+#=============================================================================================
+sddsprocess ilbBDL.sdds 3Acurrent.sdds -match=column,ElementName=MJD3A05\
+ -define=column,BUSID,"3"\
+ -define=column,IBUS,"-0.000215628 0.000499092 BL * + -7.13513E-11 BL * BL * + 1.57112E-16 BL * BL * BL * + -1.43824E-22  BL * BL * BL * BL * + 4.92304E-29 BL * BL * BL * BL * BL * +"
+echo "ARC4"
+#===============================================================================================
+#  ARC4 I=F(BDL)  G.CM and Amps.
+#    x^5          x^4               x^3            x^2            x^1             x^0
+# -2.90919E-31	1.57369E-24	-3.23346E-18	3.94561E-12	0.000247287	-3.19169E-05
+#=============================================================================================
+sddsprocess ilbBDL.sdds 4Acurrent.sdds -match=column,ElementName=MJC4A01\
+ -define=column,BUSID,"4"\
+ -define=column,IBUS,"-3.19169E-05  0.000247287  BL * + 3.94561E-12 BL * BL * + -3.23346E-18 BL * BL * BL * + 1.57369E-24  BL * BL * BL * BL * + -2.90919E-31 BL * BL * BL * BL * BL * +"
+echo "ARC5"
+#===============================================================================================
+#  ARC5 I=F(BDL)  G.CM and Amps.
+#    x^5          x^4               x^3            x^2            x^1             x^0
+#1.2851E-31	-3.36588E-25	1.00579E-19	1.2752E-12	0.000248145	-2.74228E-05
+#=============================================================================================
+sddsprocess ilbBDL.sdds 5Acurrent.sdds -match=column,ElementName=MJC5A04\
+ -define=column,BUSID,"5"\
+ -define=column,IBUS,"-2.74228E-05 0.0002481454 BL * + 1.2752E-12 BL * BL * + 1.00579E-19 BL * BL * BL * + -3.36588E-25 BL * BL * BL * BL * + 1.2851E-31 BL * BL * BL * BL * BL * +"
+echo "ARC6"
+#===============================================================================================
+#  ARC6 I=F(BDL)  G.CM and Amps.
+#    x^5          x^4               x^3            x^2            x^1             x^0
+# 1.19269E-30	-6.65998E-24	1.38584E-17	-1.18295E-11	0.000252434	-9.27107E-05
+#=============================================================================================
+sddsprocess ilbBDL.sdds 6Acurrent.sdds -match=column,ElementName=MJC6A16\
+ -define=column,BUSID,"6"\
+ -define=column,IBUS,"	-9.27107E-05 0.000252434 BL * + -1.18295E-11 BL * BL * + 1.38584E-17 BL * BL * BL * + -6.65998E-24 BL * BL * BL * BL * + 1.19269E-30 BL * BL * BL * BL * BL * +"
+echo "ARC7"
+#===============================================================================================
+#  ARC7 I=F(BDL)  G.CM and Amps.
+#    x^5          x^4               x^3            x^2            x^1             x^0
+#1.12265E-31	-9.98639E-25	3.71449E-18	-6.8267E-12	0.000174107	-3.099429947
+#================================================================================================
+sddsprocess ilbBDL.sdds 7Acurrent.sdds -match=column,ElementName=MJA7A16\
+ -define=column,BUSID,"7"\
+ -define=column,IBUS,"-3.099429947 0.0001741066 BL * + -6.8267E-12 BL * BL *  + 3.71449E-18 BL * BL * BL * + -9.98639E-25 BL * BL * BL * BL * + 1.12265E-31 BL * BL * BL * BL * BL * +"
+echo "ARC8"
+#===============================================================================================
+#  ARC8 I=F(BDL)  G.CM and Amps.
+#    x^5          x^4               x^3            x^2            x^1             x^0
+# 3.73534E-31	-3.92596E-24	1.64968E-17	-3.41102E-11	0.000202424	-14.79738647
+#================================================================================================
+sddsprocess ilbBDL.sdds 8Acurrent.sdds -match=column,ElementName=MJA8A16\
+ -define=column,BUSID,"8"\
+ -define=column,IBUS,"-14.79738647 0.000202424 BL * + -3.41102E-11 BL * BL * + 1.64968E-17 BL * BL * BL * + -3.92596E-24 BL * BL * BL * BL * +  3.73534E-31 BL * BL * BL * BL * BL * +"
+echo "ARC8"
+#===============================================================================================
+#  ARC9 I=F(BDL)  G.CM and Amps.
+#    x^5          x^4               x^3            x^2            x^1             x^0
+# 3.23383E-31	-3.51328E-24	1.54626E-17	-3.39043E-11	0.000204709	-17.0228938
+#================================================================================================
+sddsprocess ilbBDL.sdds 9Acurrent.sdds -match=column,ElementName=MJA9A16\
+ -define=column,BUSID,"9"\
+ -define=column,IBUS,"-17.0228938 0.000204709 BL * + -3.39043E-11  BL * BL * + 1.54626E-17 BL * BL * BL * + -3.51328E-24 BL * BL * BL * BL * +  3.23383E-31 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXJ1S03
+#    x^5               x^4               x^3            x^2            x^1             x^0
+#  -1.78753E-28    -6.58229E-22      -8.98697E-16     -5.35367E-10   -0.000400417    -0.000310982
+# shim: 0.5cm  Ls=0.961m 
+#=================================================================================================
+sddsprocess ilbBDL.sdds 1S03current.sdds -match=column,ElementName=MXJ1S03\
+ -define=column,BUSID,"1"\
+ -define=column,I,"-0.000310982   -0.000400417  BL * +   -5.35367E-10 BL * BL * + -8.98697E-16  BL * BL * BL * + -6.58229E-22 BL * BL * BL * BL * +  -1.78753E-28 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXI1S05
+#    x^5               x^4               x^3            x^2            x^1             x^0
+#   1.77366E-28    -6.53645E-22     8.93545E-16       -5.32892E-10   0.00039905  -0.000312488
+#=================================================================================================
+sddsprocess ilbBDL.sdds 1S05current.sdds -match=column,ElementName=MXI1S05\
+ -define=column,BUSID,"1"\
+ -define=column,I," -0.000312488 0.00039905  BL * +    -5.32892E-10  BL * BL * + 8.93545E-16  BL * BL * BL * + -6.53645E-22  BL * BL * BL * BL * +   1.77366E-28  BL * BL * BL * BL * BL * +"
+#================================================================================================================
+# MXI1S06
+#    x^5               x^4               x^3            x^2            x^1             x^0
+#   -1.72214E-28  -6.36309E-22        -8.71851E-16     -5.21165E-10    -0.000396217  -0.000311261 
+#================================================================================================================
+sddsprocess ilbBDL.sdds 1S06current.sdds -match=column,ElementName=MXI1S06\
+ -define=column,BUSID,"1"\
+ -define=column,I," -0.000311261   -0.000396217   BL * +    -5.21165E-10  BL * BL * + -8.71851E-16  BL * BL * BL * +  -6.36309E-22   BL * BL * BL * BL * +  -1.72214E-28 BL * BL * BL * BL * BL * +"
+echo "MXJ1R04"
+#=====================================================================================================
+# MXJ1R04
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# -1.761824E-28	 -6.443375E-22	 -8.731686E-16	 -5.155882E-10	  -3.949025E-04	  -2.885560E-04
+#=====================================================================================================
+sddsprocess ilbBDL.sdds 1R04current.sdds -match=column,ElementName=MXJ1R04\
+ -define=column,BUSID,"1"\
+ -define=column,I,"  -2.885560E-04   -3.949025E-04 BL * +  -5.155882E-10 BL * BL * + -8.731686E-16 BL * BL * BL * +  -6.443375E-22  BL * BL * BL * BL * +  -1.761824E-28 BL * BL * BL * BL * BL * +"
+#=====================================================================================================
+# MXI1R02
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# 1.735861E-28	-6.364102E-22	8.652214E-16	-5.131079E-10	3.937201E-04	-2.710125E-04
+#=====================================================================================================
+sddsprocess ilbBDL.sdds 1R02current.sdds -match=column,ElementName=MXI1R02\
+ -define=column,BUSID,"1"\
+ -define=column,I,"  -2.710125E-04 3.937201E-04  BL * +  -5.131079E-10  BL * BL * + 8.652214E-16  BL * BL * BL * +  -6.364102E-22  BL * BL * BL * BL * +  1.735861E-28 BL * BL * BL * BL * BL * +"
+#
+echo "MXI1R01"
+#=====================================================================================================
+# MXI1R01
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# -1.767595E-28	-6.497759E-22	-8.859158E-16	-5.270584E-10	-3.972822E-04	-2.537819E-04
+#=====================================================================================================
+sddsprocess ilbBDL.sdds 1R01current.sdds -match=column,ElementName=MXI1R01\
+ -define=column,BUSID,"1"\
+ -define=column,I,"-2.537819E-04 -3.972822E-04   BL * +  -5.270584E-10  BL * BL * + -8.859158E-16 BL * BL * BL * +  -6.497759E-22  BL * BL * BL * BL * +  -1.767595E-28 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXH2S02
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# 1.85692E-28	4.68824E-22	4.3322E-16	1.84699E-10	-0.000484241	-4.01543E-05
+#=====================================================================================================
+sddsprocess ilbBDL.sdds 2S02current.sdds -match=column,ElementName=MXH2S02\
+ -define=column,BUSID,"2"\
+ -define=column,I,"-4.01543E-05  -0.000484241 BL * +  1.84699E-10 BL * BL *  + 4.3322E-16 BL * BL * BL * +  4.68824E-22 BL * BL * BL * BL * + 1.85692E-28 BL * BL * BL * BL * BL * +"
+echo "MXK2S05"
+#================================================================================================
+# MXK2S05
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# 1.59825E-28	-4.47675E-22	4.45606E-16	-1.7852E-10	0.000302218	0.000370266
+#=====================================================================================================
+sddsprocess ilbBDL.sdds 2S05current.sdds -match=column,ElementName=MXK2S05\
+ -define=column,BUSID,"2"\
+ -define=column,I,"0.000370266 0.000302218 BL * +  -1.7852E-10 BL * BL * + 4.45606E-16 BL * BL * BL * +  -4.47675E-22 BL * BL * BL * BL * + 1.59825E-28 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXK2S06
+#    x^5               x^4               x^3            x^2            x^1             x^0
+#-1.70431E-28	-4.93016E-22	-5.16431E-16	-2.26297E-10	-0.000314219	0.000304902
+#=====================================================================================================
+sddsprocess ilbBDL.sdds 2S06current.sdds -match=column,ElementName=MXK2S06\
+ -define=column,BUSID,"2"\
+ -define=column,I,"0.000304902  -0.000314219 BL * +  -2.26297E-10 BL * BL * + -5.16431E-16 BL * BL * BL * +  -4.93016E-22 BL * BL * BL * BL * + -1.70431E-28 BL * BL * BL * BL * BL * +"
+echo "MXH2R04"
+#================================================================================================
+# MXH2R04
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# 1.19045E-28	2.53881E-22	1.89804E-16	6.84979E-11	-0.000502944	7.01801E-05
+#=====================================================================================================
+sddsprocess ilbBDL.sdds 2R04current.sdds -match=column,ElementName=MXH2R04\
+ -define=column,BUSID,"2"\
+ -define=column,I,"7.01801E-05  -0.000502944 BL * +  6.84979E-11 BL * BL * + 1.89804E-16 BL * BL * BL * +  2.53881E-22 BL * BL * BL * BL * + 1.19045E-28 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXY2R03
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# 1.05214E-29	6.94841E-23	8.89319E-17	5.2462E-11	-0.000474974	4.23043E-07
+#=====================================================================================================
+sddsprocess ilbBDL.sdds 2R03current.sdds -match=column,ElementName=MXY2R03\
+ -define=column,BUSID,"2"\
+ -define=column,I,"4.23043E-07 -0.000474974 BL * +  5.2462E-11 BL * BL * + 8.89319E-17 BL * BL * BL * +  6.94841E-23 BL * BL * BL * BL * + 1.05214E-29 BL * BL * BL * BL * BL * +"
+
+#================================================================================================
+# MXV4S03
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# 1.32374E-30	1.23014E-23	4.13622E-17	6.07239E-11	-0.000102521	-0.000515598
+#   x^11               x^9               x^7            x^1            x^0         
+#-0.000400250421337701E-66 0.0062474775543414E-54 -0.0280143888804027E-42 -135.374759646111E-6 -0.462758023351987
+#=====================================================================================================
+sddsprocess ilbBDL.sdds 4S03current.sdds -match=column,ElementName=MXV4S03\
+ -define=column,BUSID,"4"\
+ -define=column,I,"-0.462758023351987  -135.374759646111E-6 BL * +
+ -0.0280143888804027E-42 BL 7 pow * + 0.0062474775543414E-54 BL 9 pow
+ * +  0.000400250421337701E-66 BL 11 pow * +"
+#================================================================================================
+# MXF4S05
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# 4.24538E-28	-1.27979E-21	1.42826E-15	-6.94623E-10	0.000440573	-0.000163469
+#=====================================================================================================
+sddsprocess ilbBDL.sdds 4S05current.sdds -match=column,ElementName=MXF4S05\
+ -define=column,BUSID,"4"\
+ -define=column,I,"-0.000163469 0.000440573 BL * +  -6.94623E-10  BL * BL *  
++  1.42826E-15 BL * BL * BL * +  -1.27979E-21  BL * BL * BL * BL * + 4.24538E-28  BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXF4S06
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# -4.38567E-28	-1.32724E-21	-1.48829E-15	-7.28189E-10	-0.000447739	-0.000200395
+#=====================================================================================================
+echo "MXF4S06"
+sddsprocess ilbBDL.sdds 4S06current.sdds -match=column,ElementName=MXF4S06\
+ -define=column,BUSID,"4"\
+ -define=column,I,"-0.000200395 -0.000447739 BL * + -7.28189E-10 BL * BL *  
++  -1.48829E-15 BL * BL * BL * +  -1.32724E-21 BL * BL * BL * BL * + -4.38567E-28 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXV4R04
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# 1.2698E-30	1.18474E-23	3.99556E-17	5.88255E-11	-0.000103434	-0.000506824
+#    x^11              x^9               X^7            x^1           x^0
+# -0.000399330688597653E-66 0.00622571430994251E-54 -0.0278908217186309E-42 -135.350043410562E-6 -0.461976596277291
+#=====================================================================================================
+sddsprocess ilbBDL.sdds 4R04current.sdds -match=column,ElementName=MXV4R04\
+ -define=column,BUSID,"4"\
+ -define=column,I,"-0.461976596277291 -135.350043410562E-6 BL * + 
+ -0.0278908217186309E-42 BL 7 pow * +  
+ 0.00622571430994251E-54 BL 9 pow * + 
+-0.000399330688597653E-66 BL 11 pow * +"
+#================================================================================================
+# MXF4R02
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# 4.27005E-28	-1.2901E-21	1.44501E-15	-7.06386E-10	0.000443438	-0.000175392
+#=====================================================================================================
+sddsprocess ilbBDL.sdds 4R02current.sdds -match=column,ElementName=MXF4R02\
+ -define=column,BUSID,"4"\
+ -define=column,I,"-0.000175392 0.000443438 BL * + -7.06386E-10 BL * BL *  
++  1.44501E-15 BL * BL * BL * +  -1.2901E-21 BL * BL * BL * BL * + 4.27005E-28 BL * BL * BL * BL * BL * +"
+echo "MXU6S03"
+#================================================================================================
+# MXU6S03
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# 5.63228E-30	5.36065E-23	1.84213E-16	2.73788E-10	1.31436E-05	-0.00183176
+#    x^11 	       x^9               x^7               x^1            x^0
+# -0.00206817946647508E-66  0.0290334835769063E-54 -0.112708751480282E-42 -134.808089802561E-6 -0.704947157563002
+#=====================================================================================================
+sddsprocess ilbBDL.sdds 6S03current.sdds -match=column,ElementName=MXU6S03\
+ -define=column,BUSID,"4"\
+ -define=column,I,"-0.704947157563002 -134.808089802561E-6 BL * +
+  -0.112708751480282E-42 BL 7 pow * + 
+  0.0290334835769063E-54 BL 9 pow * +
+ -0.00206817946647508E-66 BL 11 pow * +" 
+#================================================================================================
+# MXB6S05
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# 1.80508E-28	-6.68392E-22	9.19192E-16	-5.51477E-10	0.000518145	-0.000286458
+#=====================================================================================================
+echo "MXB6S05"
+sddsprocess ilbBDL.sdds 6S05current.sdds -match=column,ElementName=MXB6S05\
+ -define=column,BUSID,"6"\
+ -define=column,I,"-0.000286458 0.000518145 BL * + -5.51477E-10 BL * BL *  
++  9.19192E-16 BL * BL * BL * +  -6.68392E-22 BL * BL * BL * BL * + 1.80508E-28 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXB6S06
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# -1.8694E-28	-6.96519E-22	-9.63276E-16	-5.81192E-10	-0.000525334	-0.000310417
+#=====================================================================================================
+sddsprocess ilbBDL.sdds 6S06current.sdds -match=column,ElementName=MXB6S06\
+ -define=column,BUSID,"6"\
+ -define=column,I,"-0.000310417 -0.000525334 BL * + -5.81192E-10 BL * BL *  
++  -9.63276E-16 BL * BL * BL * +  -6.96519E-22 BL * BL * BL * BL * + -1.8694E-28 BL * BL * BL * BL * BL * +"
+echo "MXU6R04"
+#================================================================================================
+# MXU6R04
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# 5.55409E-30	5.30373E-23	1.82755E-16	2.72243E-10	1.28049E-05	-0.001836771
+#    x^11 	       x^9               x^7               x^1            x^0
+#-0.00202634027528766E-66 0.0284758925289529E-54 -0.11069533268995E-42 -134.604655510179E-6 -0.703617269094294
+#=====================================================================================================
+sddsprocess ilbBDL.sdds 6R04current.sdds -match=column,ElementName=MXU6R04\
+ -define=column,BUSID,"4"\
+ -define=column,I,"-0.703617269094294  -134.604655510179E-6 BL * + 
+ -0.11069533268995E-42 BL 7 pow * + 
+  0.0284758925289529E-54 BL 9 pow * +
+ -0.00202634027528766E-66 BL 11 pow * +"
+#================================================================================================
+# MXB6R02
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# 1.86439E-28	-6.93423E-22	9.56658E-16	-5.75703E-10	0.000523849	-0.000372646
+#=====================================================================================================
+sddsprocess ilbBDL.sdds 6R02current.sdds -match=column,ElementName=MXB6R02\
+ -define=column,BUSID,"6"\
+ -define=column,I,"-0.000372646 0.000523849 BL * + -5.75703E-10 BL * BL *  
++  9.56658E-16 BL * BL * BL * + -6.93423E-22 BL * BL * BL * BL * + 1.86439E-28 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXB6R01
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# -1.78227E-28	-6.61548E-22	-9.11762E-16	-5.48111E-10	-0.000517803	-0.00037943
+#=====================================================================================================
+sddsprocess ilbBDL.sdds 6R01current.sdds -match=column,ElementName=MXB6R01\
+ -define=column,BUSID,"6"\
+ -define=column,I,"-0.00037943 -0.000517803 BL * + -5.48111E-10 BL * BL *  
++  -9.11762E-16	 BL * BL * BL * +  -6.61548E-22 BL * BL * BL * BL * + -1.78227E-28 BL * BL * BL * BL * BL * +"
+echo "MXE8R05"
+#================================================================================================
+# MXE8S05
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# -8.46641E-29	5.39443E-22	-1.01061E-15	7.54509E-10	0.000148117	0.000663063
+#    x^11              x^9               x^7            x^1            x^0
+# -3.58617890631067E-66 15.2084114826303E-54 -11.8966928092482E-42 347.628134879121E-6 -0.537846059483341
+#=====================================================================================================
+sddsprocess ilbBDL.sdds 8S05current.sdds -match=column,ElementName=MXE8S05\
+ -define=column,BUSID,"8"\
+ -define=column,I,"-0.537846059483341 347.628134879121E-6 BL * +
+ -11.8966928092482E-42 BL 7 pow * +  
+ 15.2084114826303E-54 BL 9 pow * +  
+ -3.58617890631067E-66 BL 11 pow * +"
+echo "MXAAS05"
+#================================================================================================
+# MXXAS05
+#    x^5               x^4               x^3        x^2            x^1             x^0
+#  4.53414E-30	4.82553E-23	1.79187E-16	2.827E-10	-1.43391E-05	-0.001678587
+#=====================================================================================================
+sddsprocess ilbBDL.sdds AS05current.sdds -match=column,ElementName=MXXAS05\
+ -define=column,BUSID,"10"\
+ -define=column,I,"-0.001678587 -1.43391E-05 BL * + 2.827E-10 BL * BL *  
++  1.79187E-16 BL * BL * BL * +  4.82553E-23 BL * BL * BL * BL * + 4.53414E-30 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXM3S03
+#    x^5               x^4               x^3            x^2            x^1             x^0
+#  4.56312E-30	5.00465E-23	1.84428E-16	2.84476E-10	-5.22275E-05	-0.001736623
+#    x^9	       x^7               x^1           x^0
+# -7.71617E-58	-1.68224E-44	-0.0002097	-0.911790714
+#=================================================================================================
+sddsprocess ilbBDL.sdds 3S03current.sdds -match=column,ElementName=MXM3S03\
+ -define=column,BUSID,"3"\
+ -define=column,I,"-0.911790714  -0.0002097 BL * +  -1.68224E-44 BL * BL * BL * BL * BL * BL * BL * +
+  -7.71617E-58 BL * BL * BL * BL * BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXA3S05
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# 4.26465E-28	-1.1923E-21	1.33335E-15	-7.35662E-10	0.000868522	-23.87230064
+#=================================================================================================
+sddsprocess ilbBDL.sdds 3S05current.sdds -match=column,ElementName=MXA3S05\
+ -define=column,BUSID,"3"\
+ -define=column,I,"-23.87230064 0.000868522 BL * +  -7.35662E-10 BL * BL *  
++ 1.33335E-15 BL * BL * BL * + -1.1923E-21 BL * BL * BL * BL * +   4.26465E-28 BL * BL * BL * BL * BL * +"
+#
+#================================================================================================
+# MXA3S06
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# -7.74138E-30	3.89676E-23	8.41205E-17	6.33602E-11	-0.000646893	-6.6361E-05
+#================================================================================================
+sddsprocess ilbBDL.sdds 3S06current.sdds -match=column,ElementName=MXA3S06\
+ -define=column,BUSID,"3"\
+ -define=column,I,"-6.6361E-05 -0.000646893 BL * +  6.33602E-11 BL * BL *  
++ 8.41205E-17 BL * BL * BL * + 3.89676E-23 BL * BL * BL * BL * +   -7.74138E-30  BL * BL * BL * BL * BL * +"
+#
+#================================================================================================
+# MXM3R04
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# -8.597137E-30	-6.046683E-23	-1.590693E-16	-1.833820E-10	-2.875756E-04	-2.684582E-04
+#================================================================================================
+sddsprocess ilbBDL.sdds 3R04current.sdds -match=column,ElementName=MXM3R04\
+ -define=column,BUSID,"3"\
+ -define=column,I,"-2.684582E-04 -2.875756E-04 BL * +  -1.833820E-10 BL * BL *  
++ -1.590693E-16 BL * BL * BL * + -6.046683E-23 BL * BL * BL * BL * + -8.597137E-30 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXA3R02
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# 4.682545E-29	-4.685237E-23	-1.860028E-17	4.312047E-11	6.484773E-04	2.113409E-05
+#================================================================================================
+sddsprocess ilbBDL.sdds 3R02current.sdds -match=column,ElementName=MXA3R02\
+ -define=column,BUSID,"3"\
+ -define=column,I,"2.113409E-05 6.484773E-04 BL * + 4.312047E-11 BL * BL *  
++ -1.860028E-17 BL * BL * BL * + -4.685237E-23 BL * BL * BL * BL * + 4.682545E-29 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXA3R01
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# -1.012261E-28	-1.826831E-22	-1.063352E-16	-6.931147E-12	-6.563184E-04	-8.920258E-05
+#================================================================================================
+sddsprocess ilbBDL.sdds 3R01current.sdds -match=column,ElementName=MXA3R01\
+ -define=column,BUSID,"3"\
+ -define=column,I,"-8.920258E-05 -6.563184E-04 BL * + -6.931147E-12 BL * BL *  
++ -1.063352E-16 BL * BL * BL * + -1.826831E-22 BL * BL * BL * BL * + -1.012261E-28 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXN5S03
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# -2.62952E-28	-7.80908E-22	-8.63348E-16	-4.15585E-10	-0.000498281	0.000242399
+#================================================================================================
+sddsprocess ilbBDL.sdds 5S03current.sdds -match=column,ElementName=MXN5S03\
+ -define=column,BUSID,"3"\
+ -define=column,I,"0.000242399 -0.000498281 BL * + -4.15585E-10 BL * BL *  
++ -8.63348E-16 BL * BL * BL * + -7.80908E-22 BL * BL * BL * BL * + -2.62952E-28 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXD5S05
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# 8.53735E-29	-1.73E-22	6.86412E-17	4.97215E-11	0.000302393	0.000460331
+#================================================================================================
+sddsprocess ilbBDL.sdds 5S05current.sdds -match=column,ElementName=MXD5S05\
+ -define=column,BUSID,"5"\
+ -define=column,I,"0.000460331 0.000302393 BL * + 4.97215E-11 BL * BL *  
++ 6.86412E-17 BL * BL * BL * + -1.73E-22 BL * BL * BL * BL * + 8.53735E-29 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXD5S06
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# -8.496E-29	-1.70851E-22	-6.41116E-17	5.34223E-11	-0.000301442	0.000478539
+#================================================================================================
+sddsprocess ilbBDL.sdds 5S06current.sdds -match=column,ElementName=MXD5S06\
+ -define=column,BUSID,"5"\
+ -define=column,I,"0.000478539 -0.000301442 BL * + 5.34223E-11 BL * BL *  
++ -6.41116E-17 BL * BL * BL * + -1.70851E-22 BL * BL * BL * BL * + -8.496E-29 BL * BL * BL * BL * BL * +"
+echo "MXN5R04"
+#================================================================================================
+# MXN5R04
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# -2.716754E-28	-8.167905E-22	-9.163093E-16	-4.491904E-10	-5.063213E-04	1.856471E-04
+#================================================================================================
+sddsprocess ilbBDL.sdds 5R04current.sdds -match=column,ElementName=MXN5R04\
+ -define=column,BUSID,"3"\
+ -define=column,I,"1.856471E-04 -5.063213E-04 BL * + -4.491904E-10 BL * BL *  
++ -9.163093E-16 BL * BL * BL * + -8.167905E-22 BL * BL * BL * BL * + -2.716754E-28 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXW5R03
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# -1.755713E-28	-5.219370E-22	-5.627174E-16	-2.543074E-10	-4.477398E-04	3.018578E-04
+#================================================================================================
+sddsprocess ilbBDL.sdds 5R03current.sdds -match=column,ElementName=MXW5R03\
+ -define=column,BUSID,"3"\
+ -define=column,I,"3.018578E-04 -4.477398E-04 BL * + -2.543074E-10 BL * BL *  
++ -5.627174E-16 BL * BL * BL * + -5.219370E-22  BL * BL * BL * BL * + -1.755713E-28  BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXD5R02
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# 7.835439E-29	-1.420915E-22	2.083949E-17	8.087549E-11	2.951920E-04	4.800566E-04
+#================================================================================================
+sddsprocess ilbBDL.sdds 5R02current.sdds -match=column,ElementName=MXD5R02\
+ -define=column,BUSID,"5"\
+ -define=column,I,"4.800566E-04 2.951920E-04 BL * + 8.087549E-11 BL * BL *  
++ 2.083949E-17 BL * BL * BL * + -1.420915E-22 BL * BL * BL * BL * + 7.835439E-29 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXD5R01
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# -6.760294E-29	-9.933928E-23	4.069500E-17	1.191590E-10	-2.866967E-04	4.891931E-04
+#================================================================================================
+sddsprocess ilbBDL.sdds 5R01current.sdds -match=column,ElementName=MXD5R01\
+ -define=column,BUSID,"5"\
+ -define=column,I,"4.891931E-04 -2.866967E-04 BL * + 1.191590E-10 BL * BL *  
++ 4.069500E-17 BL * BL * BL * + -9.933928E-23 BL * BL * BL * BL * + -6.760294E-29 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXC7S05
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# -1.072E-27	5.51525E-21	-1.07633E-14	1.01066E-08	-0.004275772	815.5758998
+#=================================================================================================
+sddsprocess ilbBDL.sdds 7S05current.sdds -match=column,ElementName=MXC7S05\
+ -define=column,BUSID,"7"\
+ -define=column,I,"815.5758998  -0.004275772 BL * +  1.01066E-08  BL * BL *  
++ -1.07633E-14 BL * BL * BL * + 5.51525E-21 BL * BL * BL * BL * +  -1.072E-27 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXC7R02
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# 9.946541E-29	-1.081478E-22	-1.281689E-16	2.084390E-10	2.553933E-04	5.865301E-04
+#=================================================================================================
+sddsprocess ilbBDL.sdds 7R02current.sdds -match=column,ElementName=MXC7R02\
+ -define=column,BUSID,"7"\
+ -define=column,I,"5.865301E-04 2.553933E-04 BL * +  2.084390E-10 BL * BL *  
++ -1.281689E-16 BL * BL * BL * + -1.081478E-22 BL * BL * BL * BL * +  9.946541E-29 BL * BL * BL * BL * BL * +"
+#================================================================================================
+# MXC7R01
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# -1.020173E-28	-1.149893E-22	1.228958E-16	2.079480E-10	-2.547045E-04	5.644106E-04
+#=================================================================================================
+sddsprocess ilbBDL.sdds 7R01current.sdds -match=column,ElementName=MXC7R01\
+ -define=column,BUSID,"7"\
+ -define=column,I,"5.644106E-04 -2.547045E-04 BL * +  	2.079480E-10 BL * BL *  
++ 1.228958E-16 BL * BL * BL * + -1.149893E-22 BL * BL * BL * BL * + -1.020173E-28 BL * BL * BL * BL * BL * +"
+echo "MXE8R02"
+#================================================================================================
+# MXE8R02
+#    x^5               x^4               x^3            x^2            x^1             x^0
+# -7.67832E-29	5.09029E-22	-9.65675E-16	7.24775E-10	0.000155556	0.000668278
+#    x^11               x^9              x^7            x^1            X^0       
+# -3.61793967594087 15.3642296675314 -12.0004652268052 347.71776163664 -0.535518186020813
+#=================================================================================================
+sddsprocess ilbBDL.sdds 8R02current.sdds -match=column,ElementName=MXE8R02\
+ -define=column,BUSID,"8"\
+ -define=column,I,"-0.535518186020813  347.71776163664E-6 BL * + 
+ -12.0004652268052E-42  BL 7 pow * +
+  15.3642296675314E-54  BL 9 pow * +  
+ -3.61793967594087E-66  BL 11 pow * +"
+#================================================================================================
+# MXO9R01
+#    x^5               x^4           x^3            x^2            x^1             x^0
+# 2.428055E-29	-5.245129E-23	3.515457E-17	-1.259690E-12	5.342491E-04	-2.722345E-05
+#=================================================================================================
+sddsprocess ilbBDL.sdds 9R01current.sdds -match=column,ElementName=MXO9R01\
+ -define=column,BUSID,"9"\
+ -define=column,I,"-2.722345E-05 5.342491E-04 BL * + -1.259690E-12 BL * BL *  
++ 3.515457E-17 BL * BL * BL * + -5.245129E-23 BL * BL * BL * BL * + 2.428055E-29 BL * BL * BL * BL * BL * +"
+#++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+#  gather up magnets for each box supply, compute their shunt requirements.
+#+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+#
+# MARC1A
+#
+echo "MARC1A"
+sddscombine -overWrite 1Acurrent.sdds 1Ac.sdds -merge
+sddscombine -overWrite 1S03current.sdds 1S03c.sdds -merge
+sddscombine -overWrite 1S05current.sdds 1S05c.sdds -merge
+sddscombine -overWrite 1S06current.sdds 1S06c.sdds -merge
+sddscombine -overWrite 1R04current.sdds 1R04c.sdds -merge
+sddscombine -overWrite 1R02current.sdds 1R02c.sdds -merge
+sddscombine -overWrite 1R01current.sdds 1R01c.sdds -merge
+sddsxref 1S03c.sdds 1Ac.sdds -equate=BUSID
+sddsxref 1S05c.sdds 1Ac.sdds -equate=BUSID
+sddsxref 1S06c.sdds 1Ac.sdds -equate=BUSID
+sddsxref 1R04c.sdds 1Ac.sdds -equate=BUSID
+sddsxref 1R02c.sdds 1Ac.sdds -equate=BUSID
+sddsxref 1R01c.sdds 1Ac.sdds -equate=BUSID
+sddsprocess 1S03c.sdds 1S03ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 1 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 1S05c.sdds 1S05ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 1 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 1S06c.sdds 1S06ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 1 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 1R04c.sdds 1R04ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 1 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 1R02c.sdds 1R02ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 1 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 1R01c.sdds 1R01ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 1 * 123 +  /  12.113 *",units="GeV"
+
+sddscombine -overWrite  1S03ce.sdds 1S05ce.sdds 1S06ce.sdds 1R04ce.sdds 1R02ce.sdds 1R01ce.sdds\
+	  M1A.sdds 
+sddsprocess M1A.sdds MARC1A.sdds -define=column,SHUNT,"IBUS I -",units="A"
+#rm M1A.sdds 1S03c.sdds 1S05c.sdds 1S06c.sdds 1R01c.sdds 1R02c.sdds 1R04c.sdds 1Ac.sdds
+
+
+#
+# MARC2A
+#
+echo "MARC2A"
+sddscombine -overWrite 2Acurrent.sdds 2Ac.sdds -merge
+sddscombine -overWrite 2S02current.sdds 2S02c.sdds -merge
+sddscombine -overWrite 2S05current.sdds 2S05c.sdds -merge
+sddscombine -overWrite 2S06current.sdds 2S06c.sdds -merge
+sddscombine -overWrite 2R04current.sdds 2R04c.sdds -merge
+sddscombine -overWrite 2R03current.sdds 2R03c.sdds -merge
+sddsxref 2S02c.sdds 2Ac.sdds -equate=BUSID
+sddsxref 2S05c.sdds 2Ac.sdds -equate=BUSID
+sddsxref 2S06c.sdds 2Ac.sdds -equate=BUSID
+sddsxref 2R03c.sdds 2Ac.sdds -equate=BUSID
+sddsxref 2R04c.sdds 2Ac.sdds -equate=BUSID
+sddsprocess 2S02c.sdds 2S02ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 2 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 2S05c.sdds 2S05ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 2 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 2S06c.sdds 2S06ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 2 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 2R04c.sdds 2R04ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 2 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 2R03c.sdds 2R03ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 2 * 123 +  /  12.113 *",units="GeV"
+sddscombine -overWrite  2S02ce.sdds 2S05ce.sdds 2S06ce.sdds 2R04ce.sdds 2R03ce.sdds M2A.sdds
+sddsprocess M2A.sdds MARC2A.sdds -define=column,SHUNT,"IBUS I -",units="A"
+#rm M2A.sdds 2S02c.sdds 2S05c.sdds 2S06c.sdds 2R04c.sdds 2R03c.sdds 2Ac.sdds
+
+#
+# MARC3A
+#
+echo "MARC3A"
+sddscombine -overWrite 3Acurrent.sdds 3Ac.sdds -merge
+sddscombine -overWrite 3S03current.sdds  3S03c.sdds -merge
+sddscombine -overWrite 3S05current.sdds  3S05c.sdds -merge
+sddscombine -overWrite 3S06current.sdds  3S06c.sdds -merge
+sddscombine -overWrite 3R04current.sdds  3R04c.sdds -merge
+sddscombine -overWrite 3R02current.sdds  3R02c.sdds -merge
+sddscombine -overWrite 3R01current.sdds  3R01c.sdds -merge
+sddscombine -overWrite 5S03current.sdds  5S03c.sdds -merge
+sddscombine -overWrite 5R04current.sdds  5R04c.sdds -merge
+sddscombine -overWrite 5R03current.sdds  5R03c.sdds -merge
+sddsxref 3S03c.sdds 3Ac.sdds -equate=BUSID 
+sddsxref 3S05c.sdds 3Ac.sdds -equate=BUSID
+sddsxref 3S06c.sdds 3Ac.sdds -equate=BUSID
+sddsxref 3R04c.sdds 3Ac.sdds -equate=BUSID
+sddsxref 3R02c.sdds 3Ac.sdds -equate=BUSID
+sddsxref 3R01c.sdds 3Ac.sdds -equate=BUSID
+sddsxref 5S03c.sdds 3Ac.sdds -equate=BUSID
+sddsxref 5R04c.sdds 3Ac.sdds -equate=BUSID
+sddsxref 5R03c.sdds 3Ac.sdds -equate=BUSID
+sddsprocess 5S03c.sdds 5S03ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 5 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 5R03c.sdds 5R03ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 5 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 5R04c.sdds 5R04ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 5 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 3S03c.sdds 3S03ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 3 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 3S05c.sdds 3S05ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 3 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 3S06c.sdds 3S06ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 3 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 3R04c.sdds 3R04ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 3 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 3R02c.sdds 3R02ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 3 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 3R01c.sdds 3R01ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 3 * 123 +  /  12.113 *",units="GeV"
+sddscombine  -overWrite  3S03ce.sdds 3S05ce.sdds 3S06ce.sdds 3R04ce.sdds 3R02ce.sdds 3R01ce.sdds\
+	     5S03ce.sdds 5R04ce.sdds 5R03ce.sdds M3A.sdds
+sddsprocess M3A.sdds MARC3A.sdds -define=column,SHUNT,"IBUS I -",units="A"
+# -delete=column,"*" -retain=column,SHUNT -retain=column,ElementName -retain=column,BL
+#rm M3A.sdds 3S03c.sdds 3S05c.sdds 3S06c.sdds 3R04c.sdds 3R02c.sdds 3R01c.sdds \
+#5R04c.sds 5S03c.sdds 5R03c.sdds 3Ac.sdds
+#
+# MARC4A
+#
+echo "MARC4A"
+sddscombine -overWrite 4Acurrent.sdds 4Ac.sdds -merge
+sddscombine -overWrite 4S03current.sdds 4S03c.sdds -merge
+sddscombine -overWrite 4S05current.sdds 4S05c.sdds -merge
+sddscombine -overWrite 4S06current.sdds 4S06c.sdds -merge
+sddscombine -overWrite 6S03current.sdds 6S03c.sdds -merge
+sddscombine -overWrite 4R04current.sdds 4R04c.sdds -merge
+sddscombine -overWrite 4R02current.sdds 4R02c.sdds -merge
+sddscombine -overWrite 6R04current.sdds 6R04c.sdds -merge
+sddsxref 4S03c.sdds 4Ac.sdds -equate=BUSID
+sddsxref 4S05c.sdds 4Ac.sdds -equate=BUSID
+sddsxref 4S06c.sdds 4Ac.sdds -equate=BUSID
+sddsxref 6S03c.sdds 4Ac.sdds -equate=BUSID
+sddsxref 4R04c.sdds 4Ac.sdds -equate=BUSID
+sddsxref 4R02c.sdds 4Ac.sdds -equate=BUSID
+sddsxref 6R04c.sdds 4Ac.sdds -equate=BUSID
+sddsprocess 4S03c.sdds 4S03ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 4 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 4S05c.sdds 4S05ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 4 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 4S06c.sdds 4S06ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 4 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 6S03c.sdds 6S03ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 6 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 4R04c.sdds 4R04ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 4 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 4R02c.sdds 4R02ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 4 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 6R04c.sdds 6R04ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 6 * 123 +  /  12.113 *",units="GeV"
+sddscombine -overWrite  4S03ce.sdds 4S05ce.sdds 4S06ce.sdds 6S03ce.sdds\
+	                4R04ce.sdds 4R02ce.sdds 6R04ce.sdds M4A.sdds
+sddsprocess M4A.sdds MARC4A.sdds -define=column,SHUNT,"IBUS I -",units="A"
+#rm M4A.sdds 4S03c.sdds 4S05c.sdds 4S06c.sdds 6S03c.sdds 4R04c.sdds 4R02c.sdds 6R04c.sdds 4Ac.sdds
+
+#
+#
+#
+# MARC5A
+#
+echo "MARC5A"
+sddscombine -overWrite 5Acurrent.sdds 5Ac.sdds  -merge
+sddscombine -overWrite 5S05current.sdds 5S05c.sdds -merge
+sddscombine -overWrite 5S06current.sdds 5S06c.sdds -merge
+sddscombine -overWrite 5R02current.sdds 5R02c.sdds -merge
+sddscombine -overWrite 5R01current.sdds 5R01c.sdds -merge
+sddsxref 5S05c.sdds 5Ac.sdds -equate=BUSID
+sddsxref 5S06c.sdds 5Ac.sdds -equate=BUSID
+sddsxref 5R02c.sdds 5Ac.sdds -equate=BUSID
+sddsxref 5R01c.sdds 5Ac.sdds -equate=BUSID
+sddsprocess 5S05c.sdds 5S05ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 5 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 5S06c.sdds 5S06ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 5 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 5R02c.sdds 5R02ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 5 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 5R01c.sdds 5R01ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 5 * 123 +  /  12.113 *",units="GeV"
+sddscombine -overWrite  5S05ce.sdds 5S06ce.sdds 5R02ce.sdds 5R01ce.sdds M5A.sdds 
+sddsprocess M5A.sdds MARC5A.sdds -define=column,SHUNT,"IBUS I -",units="A"
+#rm M5A.sdds  5S05c.sdds 5S06c.sdds 5R01c.sdds 5R02c.sdds 5Ac.sdds
+#
+# MARC6A
+#
+echo "MARC6A"
+sddscombine -overWrite 6Acurrent.sdds 6Ac.sdds -merge
+sddscombine -overWrite 6R02current.sdds 6R02c.sdds -merge
+sddscombine -overWrite 6R01current.sdds 6R01c.sdds -merge
+sddsxref 6R02c.sdds 6Ac.sdds -equate=BUSID
+sddsxref 6R01c.sdds 6Ac.sdds -equate=BUSID
+sddsprocess 6R02c.sdds 6R02ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 6 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 6R01c.sdds 6R01ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 6 * 123 +  /  12.113 *",units="GeV"
+sddscombine -overWrite  6R02ce.sdds 6R01ce.sdds M6A.sdds
+sddsprocess M6A.sdds MARC6A.sdds -define=column,SHUNT,"IBUS I -",units="A"
+#rm M8A.sdds 8S05c.sdds 8Ac.sdds
+#
+# MARC6A
+#
+echo "MARC7A"
+sddscombine -overWrite 7Acurrent.sdds 7Ac.sdds -merge
+sddscombine -overWrite 7R02current.sdds 7R02c.sdds -merge
+sddscombine -overWrite 7R01current.sdds 7R01c.sdds -merge
+sddsxref 7R02c.sdds 7Ac.sdds -equate=BUSID
+sddsxref 7R01c.sdds 7Ac.sdds -equate=BUSID
+sddsprocess 7R02c.sdds 7R02ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 7 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 7R01c.sdds 7R01ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 7 * 123 +  /  12.113 *",units="GeV"
+sddscombine -overWrite  7R02ce.sdds 7R01ce.sdds M7A.sdds
+sddsprocess M7A.sdds MARC7A.sdds -define=column,SHUNT,"IBUS I -",units="A"
+#rm M7A.sdds 7R02c.sdds 7R01c.sdds 7Ac.sdds
+#
+# MARC8A
+#
+echo "MARC8A"
+sddscombine -overWrite 8Acurrent.sdds 8Ac.sdds -merge
+sddscombine -overWrite 8S05current.sdds 8S05c.sdds -merge
+sddscombine -overWrite 8R02current.sdds 8R02c.sdds -merge
+sddsxref 8S05c.sdds 8Ac.sdds -equate=BUSID
+sddsxref 8R02c.sdds 8Ac.sdds -equate=BUSID
+sddsprocess 8S05c.sdds 8S05ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 8 * 123 +  /  12.113 *",units="GeV"
+sddsprocess 8R02c.sdds 8R02ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 8 * 123 +  /  12.113 *",units="GeV"
+sddscombine -overWrite  8S05ce.sdds 8R02ce.sdds M8A.sdds
+sddsprocess M8A.sdds MARC8A.sdds -define=column,SHUNT,"IBUS I -",units="A"
+#rm M8A.sdds 8S05c.sdds 8R02ce.sdds 8Ac.sdds
+#
+# MARC8A
+#
+echo "MARC9A"
+sddscombine -overWrite 9Acurrent.sdds 9Ac.sdds -merge
+sddscombine -overWrite 9R01current.sdds 9R01c.sdds -merge
+sddsxref 9R01c.sdds 9Ac.sdds -equate=BUSID
+sddsprocess 9R01c.sdds 9R01ce.sdds\
+ -define=column,E,"pCentral 0.511006 * 1090 9 * 123 +  /  12.113 *",units="GeV"
+sddscombine -overWrite  9R01ce.sdds M9A.sdds
+sddsprocess M9A.sdds MARC9A.sdds -define=column,SHUNT,"IBUS I -",units="A"
+#rm M9A.sdds 9R01c.sdds 9Ac.sdds
+

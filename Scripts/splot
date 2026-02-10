@@ -1,0 +1,68 @@
+#!/usr/bin/env python
+import sys
+import subprocess
+import io
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# --- HELPERS ---
+def print_usage():
+    print("Usage: splot <filename> [x_column] [y_column]")
+    print("Example: splot fodo.sig s Sx")
+    print("Default: Plots first two columns if none specified.")
+    sys.exit(1)
+
+# --- ARGUMENT PARSING ---
+if len(sys.argv) < 2:
+    print_usage()
+
+filename = sys.argv[1]
+
+# Defaults
+x_col = sys.argv[2] if len(sys.argv) > 2 else None
+y_col = sys.argv[3] if len(sys.argv) > 3 else None
+
+# --- DATA EXTRACTION ---
+# We use sdds2stream because the native sdds library is flaky
+try:
+    # If columns specified, ask for them. If not, get everything (*)
+    cmd = ["sdds2stream", "-pipe=out", filename]
+    if x_col and y_col:
+        cmd.append(f"-columns={x_col},{y_col}")
+    else:
+        cmd.append("-columns=*")
+
+    raw_data = subprocess.check_output(cmd, text=True)
+except subprocess.CalledProcessError as e:
+    print(f"Error reading file: {e}")
+    sys.exit(1)
+
+# --- LOADING & PLOTTING ---
+try:
+    # Load into Pandas
+    if x_col and y_col:
+        df = pd.read_csv(io.StringIO(raw_data), sep=r"\s+", names=[x_col, y_col])
+    else:
+        # If we grabbed all columns, we need to infer names (sdds2stream doesn't output header with *)
+        # So we just grab the first two columns by index for safety
+        df = pd.read_csv(io.StringIO(raw_data), sep=r"\s+", header=None)
+        x_col = df.columns[0]
+        y_col = df.columns[1]
+
+    # Plot
+    plt.figure(figsize=(10, 6))
+    plt.plot(df[x_col], df[y_col], 'o-', markersize=4)
+
+    # Styling
+    plt.xlabel(str(x_col))
+    plt.ylabel(str(y_col))
+    plt.title(f"{filename}: {y_col} vs {x_col}")
+    plt.grid(True, linestyle='--', alpha=0.7)
+    plt.tight_layout()
+
+    print(f"Plotting {y_col} vs {x_col}...")
+    plt.show()
+
+except Exception as e:
+    print(f"Error parsing data: {e}")
+    print("Tip: Use 'sddsquery <filename>' to check column names.")
